@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Error Approximation Calculator — Premium UI</title>
+
+<!-- CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.2/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+
+<!-- Font -->
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet" />
+
+<style>
+:root{
+  --glass:#ffffff88;
+  --card: rgba(255,255,255,0.45);
+  --text:#0d1720;
+  --muted:#6b7280;
+  --accent:#3ad59f;
+  --primary:#6a80ff;
+}
+body.dark{
+  --glass: rgba(255,255,255,0.04);
+  --card: rgba(18,20,24,0.65);
+  --text:#e8eefc;
+  --muted:#9aa6bf;
+  --accent:#48ffbe;
+  --primary:#8fa0ff;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;font-family:"Poppins",sans-serif;background:linear-gradient(135deg,#c8d9ff,#f0f4ff,#d8e9ff);color:var(--text);overflow-x:hidden;transition:background .35s ease}
+body.dark{background:linear-gradient(180deg,#061021,#0b0f14)}
+
+/* Aurora background */
+.aurora{position:fixed;inset:0;pointer-events:none;z-index:0;mix-blend-mode:screen;overflow:hidden}
+.aurora .layer{position:absolute;border-radius:50%;filter:blur(120px);opacity:0.85;transform:translate3d(0,0,0);animation:drift 16s linear infinite}
+.aurora .l1{width:700px;height:700px;left:-180px;top:-120px;background:radial-gradient(circle,#cfe1ff,#ffffff00 60%);}
+.aurora .l2{width:900px;height:900px;right:-220px;top:-220px;background:radial-gradient(circle,#dfe7ff80,#ffffff00 60%);}
+.aurora .l3{width:600px;height:600px;left:20%;bottom:-180px;background:radial-gradient(circle,#dfffe880,#ffffff00 60%);}
+@keyframes drift{0%{transform:translateY(0) translateX(0) rotate(0deg)}50%{transform:translateY(-60px) translateX(40px) rotate(8deg)}100%{transform:translateY(0) translateX(0) rotate(0deg)}}
+
+/* subtle grain */
+.grain{position:fixed;inset:0;z-index:1;pointer-events:none;background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900"><filter id="g"><feTurbulence baseFrequency="0.8" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter><rect width="100%" height="100%" filter="url(%23g)" opacity="0.02"/></svg>');mix-blend-mode:overlay;opacity:0.6}
+
+/* Card styling */
+.card{background:var(--card);border-radius:18px;padding:20px;border:1px solid rgba(255,255,255,0.22);backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);box-shadow:0 18px 60px rgba(0,0,0,0.08);transition:.25s ease}
+.card:hover{transform:translateY(-4px);box-shadow:0 22px 65px rgba(0,0,0,0.12)}
+body.dark .card{background:rgba(25,28,35,0.45);border:1px solid rgba(255,255,255,0.08);box-shadow:0 0 25px rgba(120,150,255,0.25),0 0 45px rgba(120,150,255,0.15)}
+body.dark .card:hover{box-shadow:0 0 25px rgba(255,130,212,0.4),0 0 55px rgba(130,200,255,0.35)}
+
+/* Nav */
+.nav{background:rgba(255,255,255,0.45);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,0.22);border-radius:16px;padding:12px 18px;box-shadow:0 12px 40px rgba(0,0,0,0.06);display:flex;justify-content:space-between;align-items:center;gap:8px;margin:16px;z-index:6}
+body.dark .nav{background:rgba(20,20,28,0.45)}
+.brand{display:flex;align-items:center;gap:12px}
+.brand .mark{width:44px;height:44px;border-radius:10px;background:linear-gradient(90deg,#ffffff22,#ffffff11);display:flex;align-items:center;justify-content:center;font-weight:700}
+.nav .right{display:flex;gap:10px;align-items:center}
+
+/* Inputs */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:block;color:var(--muted);font-size:13px;margin-bottom:6px}
+input{width:100%;padding:12px;border-radius:12px;border:1px solid rgba(0,0,0,0.06);background:transparent;color:var(--text);font-size:15px}
+input:focus{outline:none;box-shadow:0 12px 30px rgba(0,0,0,0.06);transform:translateY(-4px)}
+body.dark input{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:#ffffff}
+input::placeholder{color:#6b7280;opacity:.7}
+body.dark input::placeholder{color:#e5e8f5;opacity:.6}
+
+/* Buttons */
+.btn{flex:1;padding:12px;border-radius:14px;border:none;font-weight:700;background:linear-gradient(135deg,#6a80ff,#7aa2ff);color:white;cursor:pointer;transition:.25s;box-shadow:0 12px 30px rgba(90,111,240,0.25);position:relative;overflow:hidden}
+.btn:hover{transform:translateY(-4px) scale(1.02);box-shadow:0 16px 40px rgba(90,111,240,0.32)}
+.btn.alt{background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.06);color:var(--text)}
+body.dark .btn.alt{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);color:white}
+/* ripple */
+.ripple{position:absolute;border-radius:50%;transform:scale(0);animation:ripple .6s linear;opacity:0.8}
+@keyframes ripple{to{transform:scale(4);opacity:0}}
+
+/* Layout */
+.app{max-width:1100px;margin:22px auto;padding:18px;display:grid;grid-template-columns:1fr 420px;gap:22px;z-index:5}
+@media(max-width:980px){.app{grid-template-columns:1fr;padding:12px}}
+.results{display:flex;gap:12px;margin-top:12px}
+.result{flex:1;padding:12px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));text-align:center}
+.result h4{margin:0;color:var(--muted);font-size:13px}
+.result p{margin:8px 0 0;font-weight:700;font-size:18px}
+.chart-wrap{margin-top:18px;padding:12px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));}
+
+.history{max-height:360px;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:8px}
+.hist-item{display:flex;justify-content:space-between;align-items:center;padding:10px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01))}
+.hist-actions{display:flex;gap:8px}
+
+/* modal fullscreen chart */
+#chartModal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.55);z-index:9998}
+#chartModal .modalCard{width:90%;max-width:900px;padding:18px;border-radius:12px;background:var(--card)}
+
+/* tiny */
+.tiny{font-size:12px;color:var(--muted)}
+
+/* footer */
+.footer{max-width:1100px;margin:18px auto;text-align:center;color:var(--muted);font-size:13px}
+
+/* smooth transitions */
+body,.card,input,.btn,.nav{transition:background .35s ease,color .35s ease,border .35s ease,box-shadow .35s ease}
+
+</style>
+</head>
+<body>
+
+<!-- Aurora BG + grain -->
+<div class="aurora" aria-hidden="true"><div class="layer l1"></div><div class="layer l2"></div><div class="layer l3"></div></div>
+<div class="grain" aria-hidden="true"></div>
+
+<!-- NAV -->
+<div class="nav" id="mainNav">
+  <div class="brand">
+    <div class="mark">EA</div>
+    <div>
+      <div style="font-weight:700">Error Approximation Calculator</div>
+      <div class="tiny">Aproksimasi • Error Absolut & Relatif</div>
+    </div>
+  </div>
+  <div class="right">
+    <a class="tiny" id="downloadDesign" download>Download Rancangan Ide</a>
+    <button class="circle-toggle btn alt" id="themeToggle" title="Toggle theme">🌓</button>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<main class="app" id="appMain" role="main">
+
+  <!-- LEFT -->
+  <div class="card" id="leftCard">
+    <h2>Perhitungan & Visualisasi</h2>
+
+    <div class="grid-2">
+      <div>
+        <label for="trueVal">Nilai Sebenarnya (x)</label>
+        <input id="trueVal" type="number" step="any" placeholder="Contoh: 3.14159" />
+      </div>
+      <div>
+        <label for="approxVal">Nilai Aproksimasi (x̂)</label>
+        <input id="approxVal" type="number" step="any" placeholder="Contoh: 3.14" />
+      </div>
+    </div>
+
+    <div style="display:flex;gap:12px;margin-top:12px">
+      <button class="btn" id="calcBtn">Hitung</button>
+      <button class="btn alt" id="clearBtn">Bersihkan</button>
+    </div>
+
+    <div class="results" aria-live="polite">
+      <div class="result">
+        <h4>Error Absolut</h4>
+        <p id="absOut">-</p>
+      </div>
+      <div class="result">
+        <h4>Error Relatif</h4>
+        <p id="relOut">-</p>
+      </div>
+    </div>
+
+    <div class="chart-wrap">
+      <canvas id="errorChart" height="140" aria-label="Grafik Error"></canvas>
+    </div>
+
+    <div style="display:flex;gap:12px;margin-top:14px">
+      <button class="btn" id="downloadTxt">Download Hasil (TXT)</button>
+      <button class="btn alt" id="exportPdf">Export Laporan (PDF)</button>
+      <button class="btn alt" id="fullChartBtn">Fullscreen Grafik</button>
+    </div>
+
+    <div style="margin-top:12px" class="tiny">Jika nilai sebenarnya = 0, error relatif dinyatakan 0 untuk menghindari pembagian nol.</div>
+  </div>
+
+  <!-- RIGHT -->
+  <aside>
+    <div class="card" style="margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div style="font-weight:700">Riwayat Perhitungan</div>
+          <div class="tiny">Disimpan di perangkat (localStorage)</div>
+        </div>
+        <div>
+          <button class="btn alt" id="clearHistory">Hapus Semua</button>
+        </div>
+      </div>
+      <div class="history" id="historyList" aria-live="polite">
+        <div class="tiny">Belum ada riwayat. Lakukan perhitungan untuk menyimpan hasil.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="font-weight:700">Kontrol Lanjutan</div>
+      <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px">
+        <button class="btn alt" id="downloadAll">Download Semua (TXT)</button>
+        <button class="btn alt" id="restoreLast">Ambil Terakhir</button>
+      </div>
+      <div style="margin-top:10px" class="tiny">Laporan PDF dibuat dari tampilan kartu utama.</div>
+    </div>
+  </aside>
+
+</main>
+
+<!-- Fullscreen chart modal -->
+<div id="chartModal">
+  <div class="modalCard">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div style="font-weight:700">Grafik Error (Fullscreen)</div>
+      <div>
+        <button class="btn alt" id="closeChartModal">Tutup</button>
+      </div>
+    </div>
+    <div style="margin-top:12px"><canvas id="chartFullscreen" height="260"></canvas></div>
+  </div>
+</div>
+
+<!-- footer -->
+<div class="footer">Error Approximation Calculator</div>
+
+<script>
+/* ======= Variables & DOM ======= */
+const trueVal = document.getElementById('trueVal');
+const approxVal = document.getElementById('approxVal');
+const calcBtn = document.getElementById('calcBtn');
+const clearBtn = document.getElementById('clearBtn');
+const absOut = document.getElementById('absOut');
+const relOut = document.getElementById('relOut');
+const downloadTxt = document.getElementById('downloadTxt');
+const exportPdf = document.getElementById('exportPdf');
+const fullChartBtn = document.getElementById('fullChartBtn');
+const historyList = document.getElementById('historyList');
+const clearHistory = document.getElementById('clearHistory');
+const downloadAll = document.getElementById('downloadAll');
+const restoreLast = document.getElementById('restoreLast');
+const chartModal = document.getElementById('chartModal');
+const closeChartModal = document.getElementById('closeChartModal');
+const chartFsCtx = document.getElementById('chartFullscreen').getContext('2d');
+const leftCard = document.getElementById('leftCard');
+
+const LS_KEY = 'ea_history_vfinal_v2';
+
+/* ======= Sound (soft) ======= */
+function playTone(freq=600,length=0.08){try{const ctx=new (window.AudioContext||window.webkitAudioContext)();const o=ctx.createOscillator();const g=ctx.createGain();o.type='sine';o.frequency.value=freq;g.gain.value=0.02;o.connect(g);g.connect(ctx.destination);o.start(0);g.gain.exponentialRampToValueAtTime(0.00001,ctx.currentTime+length);setTimeout(()=>{o.stop();ctx.close()},(length+0.05)*1000)}catch(e){}
+}
+
+/* ======= Theme toggle & init ======= */
+const themeToggle = document.getElementById('themeToggle');
+function updateThemeIcon(){ themeToggle.textContent = document.body.classList.contains('dark')? '🌙' : '🌓'; }
+if (localStorage.getItem('ea_theme')){ if (localStorage.getItem('ea_theme')==='dark') document.body.classList.add('dark'); }
+else if(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches){ document.body.classList.add('dark'); }
+updateThemeIcon();
+themeToggle.addEventListener('click', ()=>{ document.body.classList.toggle('dark'); localStorage.setItem('ea_theme', document.body.classList.contains('dark')?'dark':'light'); updateThemeIcon(); playTone(740,0.06); updateChartTheme(); });
+
+/* ======= Ripple effect for buttons ======= */
+function attachRipples(){document.querySelectorAll('.btn').forEach(btn=>{btn.addEventListener('click', function(e){const circle=document.createElement('span');circle.className='ripple';this.appendChild(circle);const d=Math.max(this.clientWidth,this.clientHeight);circle.style.width=circle.style.height=d+'px';const rect=this.getBoundingClientRect();circle.style.left=(e.clientX-rect.left-d/2)+'px';circle.style.top=(e.clientY-rect.top-d/2)+'px';setTimeout(()=>circle.remove(),700);});});}
+attachRipples();
+
+/* ======= Chart setup ======= */
+const ctx = document.getElementById('errorChart').getContext('2d');
+function getChartColors(){return document.body.classList.contains('dark')? ['#9bb0ff','#65ffd4'] : ['#6a80ff','#48ffbe'];}
+let errorChart = new Chart(ctx, {
+  type:'bar',
+  data:{labels:['Error Absolut','Error Relatif (%)'],datasets:[{label:'Error',data:[0,0],backgroundColor:getChartColors(),borderRadius:10,barThickness:40}]},
+  options:{responsive:true,animation:{duration:900,easing:'easeOutCubic'},plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}
+});
+
+const chartFullscreen = new Chart(chartFsCtx, {
+  type:'line',
+  data:{labels:['Error Absolut','Error Relatif (%)'],datasets:[{label:'Error',data:[0,0],fill:true,backgroundColor:function(context){return context.chart.ctx.createLinearGradient(0,0,0,260);},borderColor:'#6ea3ff',tension:0.35,pointRadius:6}]},
+  options:{responsive:true,animation:{duration:900,easing:'easeOutCubic'},plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}
+});
+
+function updateChartTheme(){
+  const colors = getChartColors();
+  errorChart.data.datasets[0].backgroundColor = colors;
+  errorChart.update();
+  chartFullscreen.data.datasets[0].borderColor = colors[0];
+  chartFullscreen.update();
+}
+
+/* ======= History management ======= */
+function loadHistory(){try{return JSON.parse(localStorage.getItem(LS_KEY) || '[]')}catch(e){return []}}
+function saveHistory(arr){localStorage.setItem(LS_KEY,JSON.stringify(arr))}
+function renderHistory(){const arr=loadHistory();historyList.innerHTML='';if(!arr.length){historyList.innerHTML='<div class="tiny">Belum ada riwayat. Lakukan perhitungan untuk menyimpan hasil.</div>';return;}arr.forEach((it,idx)=>{const div=document.createElement('div');div.className='hist-item';div.innerHTML=`<div><div style="font-weight:700">${it.title}</div><small class="tiny">${it.time}</small></div><div style="text-align:right"><div style="font-weight:700">${it.abs}</div><small class="tiny"> abs</small><div style="font-weight:700;margin-top:6px">${it.rel}%</div><small class="tiny"> rel</small></div>`;const actions=document.createElement('div');actions.className='hist-actions';const useBtn=document.createElement('button');useBtn.className='btn alt';useBtn.style.padding='6px';useBtn.textContent='Pakai';useBtn.onclick=()=>{trueVal.value=it.real;approxVal.value=it.approx;absOut.textContent=it.abs;relOut.textContent=it.rel+'%';errorChart.data.datasets[0].data=[parseFloat(it.abs),parseFloat(it.rel)];errorChart.update();playTone(700,0.06);window.scrollTo({top:0,behavior:'smooth'})};const delBtn=document.createElement('button');delBtn.className='btn alt';delBtn.style.padding='6px';delBtn.textContent='Hapus';delBtn.onclick=()=>{const a=loadHistory();a.splice(idx,1);saveHistory(a);renderHistory();playTone(420,0.06)};actions.appendChild(useBtn);actions.appendChild(delBtn);div.appendChild(actions);historyList.appendChild(div)})}
+
+/* ======= Calculation logic ======= */
+let lastResult=null;
+function calculate(){const r=parseFloat(trueVal.value);const a=parseFloat(approxVal.value);if(isNaN(r)||isNaN(a)){gsap.from([trueVal,approxVal],{x:-6,duration:0.25,repeat:1,yoyo:true});playTone(220,0.12);return;}const abs=Math.abs(r-a);const rel=(Math.abs(r)===0)?0:(abs/Math.abs(r))*100;const absFmt=abs.toFixed(6);const relFmt=rel.toFixed(4);absOut.textContent=absFmt;relOut.textContent=relFmt+'%';errorChart.data.datasets[0].data=[abs,rel];errorChart.update();chartFullscreen.data.datasets[0].data=[abs,rel];chartFullscreen.update();const now=new Date();const entry={time:now.toLocaleString(),title:'Perhitungan '+now.toLocaleString(),real:r,approx:a,abs:absFmt,rel:relFmt};const arr=loadHistory();arr.unshift(entry);if(arr.length>80)arr.pop();saveHistory(arr);renderHistory();lastResult=entry;gsap.from('#leftCard',{y:8,opacity:0,duration:0.45,ease:'power3.out'});playTone(880,0.06)}
+
+/* ======= Events ======= */
+calcBtn.addEventListener('click',calculate);
+clearBtn.addEventListener('click',()=>{trueVal.value='';approxVal.value='';absOut.textContent='-';relOut.textContent='-';playTone(600,0.05)});
+
+clearHistory.addEventListener('click',()=>{if(!confirm('Hapus semua riwayat?'))return;localStorage.removeItem(LS_KEY);renderHistory();playTone(500,0.06)});
+
+downloadTxt.addEventListener('click',()=>{if(!lastResult){alert('Lakukan perhitungan dulu.');return}const lines=['=== HASIL PERHITUNGAN ERROR ===','Waktu: '+lastResult.time,'Nilai Sebenarnya: '+lastResult.real,'Nilai Aproksimasi: '+lastResult.approx,'Error Absolut: '+lastResult.abs,'Error Relatif: '+lastResult.rel+' %'];const blob=new Blob([lines.join('\n')],{type:'text/plain'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='hasil_error.txt';a.click();URL.revokeObjectURL(url);playTone(720,0.06)});
+
+downloadAll.addEventListener('click',()=>{const arr=loadHistory();if(!arr.length){alert('Tidak ada riwayat.');return}const lines=['=== RIWAYAT PERHITUNGAN ===',''];arr.forEach((it,i)=>lines.push(`${i+1}. [${it.time}] abs=${it.abs} rel=${it.rel}% (real=${it.real}, approx=${it.approx})`));const blob=new Blob([lines.join('\n')],{type:'text/plain'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='riwayat_error.txt';a.click();URL.revokeObjectURL(url);playTone(700,0.06)});
+
+restoreLast.addEventListener('click',()=>{const arr=loadHistory();if(!arr.length){alert('Belum ada riwayat.');return}const latest=arr[0];trueVal.value=latest.real;approxVal.value=latest.approx;absOut.textContent=latest.abs;relOut.textContent=latest.rel+'%';errorChart.data.datasets[0].data=[parseFloat(latest.abs),parseFloat(latest.rel)];errorChart.update();lastResult=latest;playTone(760,0.06)});
+
+exportPdf.addEventListener('click',async()=>{if(!lastResult){alert('Lakukan perhitungan dulu.');return}playTone(780,0.06);const canvas=await html2canvas(leftCard,{scale:2,backgroundColor:null});const img=canvas.toDataURL('image/png');const{jsPDF}=window.jspdf;const pdf=new jsPDF({unit:'px',format:[canvas.width,canvas.height]});pdf.addImage(img,'PNG',0,0,canvas.width,canvas.height);pdf.save('laporan_error_'+Date.now()+'.pdf')});
+
+/* Fullscreen chart modal */
+fullChartBtn.addEventListener('click',()=>{chartModal.style.display='flex';gsap.from('#chartModal .modalCard',{scale:0.96,opacity:0,duration:0.36});playTone(700,0.06)});
+closeChartModal.addEventListener('click',()=>{chartModal.style.display='none';playTone(600,0.05)});
+
+/* FAB top (add) */
+const fabTop=document.createElement('button');fabTop.className='btn alt';fabTop.style.position='fixed';fabTop.style.right='18px';fabTop.style.bottom='18px';fabTop.style.zIndex='9';fabTop.style.width='48px';fabTop.style.height='48px';fabTop.style.padding='0';fabTop.textContent='↑';document.body.appendChild(fabTop);fabTop.addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
+
+/* keyboard Enter -> calculate */
+[trueVal,approxVal].forEach(inp=>inp.addEventListener('keydown',e=>{if(e.key==='Enter'){calculate();e.preventDefault();}}));
+
+/* Restore on load */
+(function init(){renderHistory();const arr=loadHistory();if(arr&&arr.length){const latest=arr[0];lastResult=latest;absOut.textContent=latest.abs;relOut.textContent=latest.rel+'%';errorChart.data.datasets[0].data=[parseFloat(latest.abs),parseFloat(latest.rel)];errorChart.update();chartFullscreen.data.datasets[0].data=[parseFloat(latest.abs),parseFloat(latest.rel)];chartFullscreen.update();}attachRipples();updateChartTheme();})();
+
+</script>
+</body>
+</html>
